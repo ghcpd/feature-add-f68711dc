@@ -1,0 +1,85 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: jazzband/prettytable
+- Local repo: /tmp/bugbash_feature-add-f68711dc_claude-opus-4.6_4f354pez/repo  (read & edit files here)
+- Docker container: bugbash-43132da4  (test here, repo mounted at /repo)
+
+## Problem Statement
+## none_format no longer replaces the text "None" in table cells after upgrading
+
+I just upgraded prettytable to the latest version and noticed that my tables look different now. I have a table where some cells contain the literal text "None" (as a string value, not a missing value), and I was relying on `none_format` to replace all instances of "None" with a custom placeholder like "N/A".
+
+Before the upgrade, this worked perfectly — both actual missing/null values AND cells that contained the text "None" were replaced with my configured `none_format` value. Now only the actual missing values get replaced, but cells containing the string "None" are displayed as-is.
+
+Here's what I'm seeing:
+
+```python
+from prettytable import PrettyTable
+
+t = PrettyTable(["Name", "Status", "Notes"], none_format="N/A")
+t.add_row(["Alice", None, "None"])
+print(t)
+```
+
+Before upgrade:
+```
++-------+--------+-------+
+| Name  | Status | Notes |
++-------+--------+-------+
+| Alice |  N/A   |  N/A  |
++-------+--------+-------+
+```
+
+After upgrade:
+```
++-------+--------+-------+
+| Name  | Status | Notes |
++-------+--------+-------+
+| Alice |  N/A   | None  |
++-------+--------+-------+
+```
+
+The "Status" column (which was a real None/null) correctly shows N/A, but the "Notes" column (which has the string "None") no longer gets replaced.
+
+I also noticed another issue: if I use `custom_format` instead of `none_format`, it seems like my custom formatter doesn't get called for actual null/missing values anymore — it just shows "None" without going through the formatter.
+
+This is breaking my reporting pipeline because I was depending on consistent display of all None-like values. I have data coming from a database where some columns return Python None and others return the string "None", and my users expect them to look the same in the output.
+
+Is this a known change? Maybe something related to how Python handles equality comparisons? I'm on Python 3.10 on Ubuntu if that matters. Could this be a platform-specific thing?
+
+Also the column widths seem wrong now — if my none_format value is longer than 4 characters (the length of "None"), the column used to be wide enough for the replacement text, but now it only sizes for the original "None" string.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-43132da4 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-f68711dc_claude-opus-4.6_4f354pez/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-43132da4 bash -c "cd /repo && python3 -m pytest tests/test_prettytable.py::TestNoneOption::test_replace_none_all -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-f68711dc_claude-opus-4.6_4f354pez/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-f68711dc_claude-opus-4.6_4f354pez/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-43132da4 bash -c "cd /repo && python3 -m pytest tests/test_prettytable.py::TestNoneOption::test_replace_none_all -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-f68711dc_claude-opus-4.6_4f354pez/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-f68711dc_claude-opus-4.6_4f354pez/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
