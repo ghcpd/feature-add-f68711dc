@@ -2118,11 +2118,12 @@ class PrettyTable:
     ##############################
 
     def _format_value(self, field: str, value: Any) -> str:
-        # Handle None values early
-        if value is None:
-            if field in self._none_format and self._none_format[field] is not None:
-                return self._none_format[field]
-            return "None"
+        if (
+            (value is None or value == "None")
+            and field in self._none_format
+            and self._none_format[field] is not None
+        ):
+            return self._none_format[field]
 
         # Handle booleans before int (bool is subclass of int)
         if isinstance(value, bool) and field in self._bool_format:
